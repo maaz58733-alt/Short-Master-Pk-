@@ -1,0 +1,49 @@
+workflows:
+  android-release:
+    name: ShortsMasterAI Release Build
+    max_build_duration: 60
+    environment:
+      android_signing:
+        - keystore_reference
+      vars:
+        PACKAGE_NAME: "com.shortsmaster.ai"
+    scripts:
+      - name: Set up local.properties
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+      - name: Set up keystore (debug fallback if no signing configured)
+        script: |
+          if [ -z "$CM_KEYSTORE" ]; then
+            keytool -genkeypair \
+              -alias shortsmaster \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=ShortsMaster, O=ShortsMaster, C=US" \
+              -keystore shortsmaster.jks \
+              -storepass shortsmaster123 \
+              -keypass shortsmaster123
+            echo "storeFile=$(pwd)/shortsmaster.jks" >> local.properties
+            echo "storePassword=shortsmaster123" >> local.properties
+            echo "keyAlias=shortsmaster" >> local.properties
+            echo "keyPassword=shortsmaster123" >> local.properties
+          fi
+      - name: Build Release APK
+        script: |
+          chmod +x gradlew
+          ./gradlew assembleRelease \
+            --stacktrace \
+            --no-daemon \
+            -Pandroid.injected.signing.store.file=$(pwd)/shortsmaster.jks \
+            -Pandroid.injected.signing.store.password=shortsmaster123 \
+            -Pandroid.injected.signing.key.alias=shortsmaster \
+            -Pandroid.injected.signing.key.password=shortsmaster123
+    artifacts:
+      - app/build/outputs/apk/release/*.apk
+    publishing:
+      email:
+        recipients:
+          - your@email.com
+        notify:
+          success: true
+          failure: true

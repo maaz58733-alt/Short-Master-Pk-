@@ -1,0 +1,5 @@
+-keep class com.arthenica.ffmpegkit.** { *; }
+-keep class org.vosk.** { *; }
+-keep class com.google.mlkit.** { *; }
+-dontwarn com.arthenica.**
+-dontwarn org.vosk.**
